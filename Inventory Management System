@@ -1,0 +1,256 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+# ---------------- DATA ---------------- #
+inventory = []
+
+# ---------------- APP ---------------- #
+def open_app():
+    app = tk.Tk()
+    app.title("📦 Inventory System")
+
+    # FULLSCREEN / MAXIMIZED
+    app.state("zoomed")
+
+    # ---------------- THEME ---------------- #
+    dark = "#1e1e1e"
+    dark2 = "#2b2b2b"
+    accent = "#00adb5"
+    white = "white"
+
+    # ---------------- STYLE ---------------- #
+    style = ttk.Style()
+    style.theme_use("default")
+
+    style.configure("Treeview",
+        background=dark2,
+        foreground=white,
+        fieldbackground=dark2,
+        rowheight=40,
+        font=("Arial", 12)
+    )
+
+    style.configure("Treeview.Heading",
+        background=dark,
+        foreground=white,
+        font=("Arial", 13, "bold")
+    )
+
+    style.map("Treeview",
+        background=[("selected", accent)]
+    )
+
+    # ---------------- CONTAINER ---------------- #
+    container = tk.Frame(app, bg="")
+    container.place(x=0, y=0, relwidth=1, relheight=1)
+
+    # ---------------- SIDEBAR ---------------- #
+    sidebar = tk.Frame(container, bg=dark, width=250)
+    sidebar.pack(side="left", fill="y")
+
+    tk.Label(sidebar, text="📦 INVENTORY",
+             bg=dark, fg=accent,
+             font=("Arial", 22, "bold")).pack(pady=30)
+
+    # ---------------- MAIN AREA ---------------- #
+    main_frame = tk.Frame(container, bg="")
+    main_frame.pack(side="right", fill="both", expand=True)
+
+    view_frame = tk.Frame(main_frame, bg=dark)
+    add_frame = tk.Frame(main_frame, bg=dark)
+
+    # ---------------- FRAME STACKING ---------------- #
+    for frame in (view_frame, add_frame):
+        frame.place(x=0, y=0, relwidth=1, relheight=1)
+
+    def show(frame):
+        frame.tkraise()
+        frame.focus_set()
+
+    # ---------------- TABLE ---------------- #
+    columns = ("🆔 ID", "📦 Name", "📊 Qty", "💰 Price")
+
+    table = ttk.Treeview(view_frame, columns=columns, show="headings")
+
+    for c in columns:
+        table.heading(c, text=c)
+        table.column(c, width=250)
+
+    table.pack(fill="both", expand=True, padx=30, pady=30)
+
+    # ---------------- FUNCTIONS ---------------- #
+    def refresh():
+        for i in table.get_children():
+            table.delete(i)
+
+        for i, item in enumerate(inventory):
+            table.insert("", "end", values=(
+                i,
+                item["name"],
+                item["qty"],
+                item["price"]
+            ))
+
+    def add_item():
+        try:
+            inventory.append({
+                "name": name.get(),
+                "qty": int(qty.get()),
+                "price": float(price.get())
+            })
+
+            refresh()
+
+            name.delete(0, tk.END)
+            qty.delete(0, tk.END)
+            price.delete(0, tk.END)
+
+            show(view_frame)
+
+        except:
+            messagebox.showerror("❌ Error", "Invalid input!")
+
+    def update_item():
+        selected = table.selection()
+        if not selected:
+            messagebox.showwarning("⚠ Warning", "Select an item first!")
+            return
+
+        index = table.item(selected)["values"][0]
+
+        try:
+            inventory[index] = {
+                "name": name.get(),
+                "qty": int(qty.get()),
+                "price": float(price.get())
+            }
+
+            refresh()
+
+            name.delete(0, tk.END)
+            qty.delete(0, tk.END)
+            price.delete(0, tk.END)
+
+            show(view_frame)
+
+        except:
+            messagebox.showerror("❌ Error", "Invalid input!")
+
+    def delete_item():
+        selected = table.selection()
+        if not selected:
+            return
+
+        index = table.item(selected)["values"][0]
+        inventory.pop(index)
+        refresh()
+
+    def view_total():
+        total = sum(item["qty"] * item["price"] for item in inventory)
+        messagebox.showinfo("💰 Total Value", f"₱ {total:.2f}")
+
+    def fill_fields(event):
+        selected = table.selection()
+        if not selected:
+            return
+
+        values = table.item(selected)["values"]
+
+        name.delete(0, tk.END)
+        qty.delete(0, tk.END)
+        price.delete(0, tk.END)
+
+        name.insert(0, values[1])
+        qty.insert(0, values[2])
+        price.insert(0, values[3])
+
+    table.bind("<<TreeviewSelect>>", fill_fields)
+
+    # ---------------- ADD SCREEN ---------------- #
+    tk.Label(add_frame, text="📦 ADD / UPDATE ITEM",
+             font=("Arial", 24, "bold"),
+             bg=dark, fg=white).place(x=450, y=80)
+
+    tk.Label(add_frame, text="📦 Name",
+             bg=dark,
+             fg=white,
+             font=("Arial", 14)).place(x=400, y=180)
+
+    name = tk.Entry(add_frame, font=("Arial", 14), width=25)
+    name.place(x=550, y=180)
+
+    tk.Label(add_frame, text="📊 Quantity",
+             bg=dark,
+             fg=white,
+             font=("Arial", 14)).place(x=400, y=250)
+
+    qty = tk.Entry(add_frame, font=("Arial", 14), width=25)
+    qty.place(x=550, y=250)
+
+    tk.Label(add_frame, text="💰 Price",
+             bg=dark,
+             fg=white,
+             font=("Arial", 14)).place(x=400, y=320)
+
+    price = tk.Entry(add_frame, font=("Arial", 14), width=25)
+    price.place(x=550, y=320)
+
+    tk.Button(add_frame, text="💾 Save",
+              bg=accent,
+              fg="white",
+              font=("Arial", 13),
+              width=10,
+              height=2,
+              command=add_item).place(x=430, y=430)
+
+    tk.Button(add_frame, text="✏ Update",
+              bg=accent,
+              fg="white",
+              font=("Arial", 13),
+              width=10,
+              height=2,
+              command=update_item).place(x=600, y=430)
+
+    tk.Button(add_frame, text="⬅ Back",
+              bg=dark2,
+              fg="white",
+              font=("Arial", 13),
+              width=10,
+              height=2,
+              command=lambda: show(view_frame)).place(x=770, y=430)
+
+    # ---------------- SIDEBAR BUTTONS ---------------- #
+    tk.Button(sidebar, text="📋 View Items",
+              bg=dark2, fg="white",
+              width=20,
+              height=2,
+              font=("Arial", 14),
+              command=lambda: show(view_frame)).pack(pady=10)
+
+    tk.Button(sidebar, text="➕ Add/Update Item",
+              bg=dark2, fg="white",
+              width=20,
+              height=2,
+              font=("Arial", 14),
+              command=lambda: show(add_frame)).pack(pady=10)
+
+    tk.Button(sidebar, text="🗑 Delete Item",
+              bg=dark2, fg="white",
+              width=20,
+              height=2,
+              font=("Arial", 14),
+              command=delete_item).pack(pady=10)
+
+    tk.Button(sidebar, text="💰 View Total",
+              bg=dark2, fg="white",
+              width=20,
+              height=2,
+              font=("Arial", 14),
+              command=view_total).pack(pady=10)
+
+    # ---------------- START ---------------- #
+    show(view_frame)
+
+    app.mainloop()
+
+open_app()
